@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitoring Tanaman Cabai</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --primary: #2f35c9;
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --shadow: 0 10px 25px rgba(0, 0, 0, .08);
+      --shadow-soft: 0 6px 14px rgba(0, 0, 0, .06);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #f7f8ff 0%, var(--bg) 60%);
+      color: #111827;
+    }
+
+    header {
+      background: var(--primary);
+      color: white;
+      text-align: center;
+      padding: 18px 16px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: .2px;
+      box-shadow: var(--shadow-soft);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .container {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .btn-floating {
+      display: block;
+      width: 95%;
+ margin: 10px;
+  padding: 8px 15px;
+  background: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+    .btn-floating:hover {
+      background: #45a049;
+    }
+
+
+    .modal {
+  display: none;
+  position: fixed;
+  z-index: 999;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.5);
+}
+
+.modal-content {
+  background: #fff;
+  margin: 5% auto;
+  padding: 20px;
+  width: 80%;
+  border-radius: 10px;
+}
+
+.close {
+  float: right;
+  font-size: 28px;
+  cursor: pointer;
+}
+.chart-wrapper {
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 10px;
+  scroll-behavior: smooth;
+}
+
+
+
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      border: 1px solid rgba(17, 24, 39, .06);
+    }
+
+    .card-title {
+      background: var(--primary);
+      color: white;
+      padding: 12px 14px;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(17, 24, 39, .08);
+      text-align: center;
+      font-size: 14px;
+    }
+
+    th { background: #eef2ff; font-weight: 800; }
+
+    .status {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #e7f7ec;
+      color: #1a8f3c;
+      font-weight: 800;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .chart-box { padding: 18px; }
+
+    .control-area {
+      margin: 0 auto 30px;
+      padding: 0 20px;
+      max-width: 1200px;
+    }
+
+    .control-content {
+      background: #eef6ff;
+      padding: 22px 18px;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      align-items: center;
+      border-radius: var(--radius);
+      gap: 10px;
+    }
+
+    @media (max-width: 700px) {
+      .control-content { grid-template-columns: 1fr; text-align: center; gap: 16px; }
+    }
+
+    .control-label { font-size: 18px; font-weight: 900; }
+
+    .control-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      color: #111827;
+    }
+
+    .switch { position: relative; width: 64px; height: 34px; user-select: none; }
+    .switch input { display: none; }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: .25s ease;
+      box-shadow: inset 0 0 0 1px rgba(17, 24, 39, .10);
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      background: white;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: .25s ease;
+      box-shadow: 0 6px 12px rgba(0, 0, 0, .18);
+    }
+
+    .switch.blue .slider { background: #b7ccff; }
+    .switch.green .slider { background: #b7f2cf; }
+
+    .switch.blue input:checked + .slider { background: var(--primary); }
+    .switch.green input:checked + .slider { background: #22c55e; }
+
+    input:checked + .slider::before { transform: translateX(30px); }
+
+    .switch.is-disabled .slider {
+      opacity: .55;
+      cursor: not-allowed;
+      filter: grayscale(.1);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-top: -6px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- MODAL STATISTIK -->
+<div id="modalStatistik" class="modal">
+  <div class="modal-content">
+    <span class="close">&times;</span>
+    <h2>Detail Statistik</h2>
+    <div class="chart-wrapper">
+      <canvas id="chartTanah"></canvas>
+      <canvas id="chartSuhu"></canvas>
+      <canvas id="chartUdara"></canvas>
+    </div>
+  </div>
+</div>
+  <header>Monitoring Tanaman Cabai</header>
+
+  <div class="container">
+    <div class="card">
+      <div class="card-title">Kondisi Tanaman Hari Ini</div>
+
+      <table>
+        <tr>
+          <th>Kondisi</th>
+          <th>Nilai</th>
+          <th>Status</th>
+          <th>Ideal</th>
+        </tr>
+        <tr>
+          <td>Kelembapan Tanah</td>
+          <td id="tanah">-</td>
+          <td><span class="status" id="statusKelembapanTanah">-</span></td>
+          <td>60–70%</td>
+        </tr>
+        <tr>
+          <td>Suhu Udara</td>
+          <td id="suhu">-</td>
+          <td><span class="status" id="statusSuhu">-</span></td>
+          <td>24–30°C</td>
+        </tr>
+        <tr>
+          <td>Kelembapan Udara</td>
+          <td id="udara">-</td>
+          <td><span class="status" id="statusKelembapanUdara">-</span></td>
+          <td>60–80%</td>
+        </tr>
+        <tr>
+          <td>Lama Cahaya</td>
+          <td id="lamaCahaya">-</td>
+          <td><span id="statusCahaya" class="status">-</span></td>
+          <td>8–12 jam</td>
+        </tr>
+        <tr>
+          <td>Status Pompa</td>
+          <td id="pompa">-</td>
+          <td colspan="2"><span class="status" id="statusPompa">-</span></td>
+        </tr>
+      </table>
+    </div>
+        <div class="card">
+          <div class="card-title">Statistik Tanaman 7 Hari Terakhir</div>
+          <div class="chart-box">
+            <canvas id="grafik"></canvas>
+          </div>
+          <div class="tombol">
+            <button onclick="openModal()" class="btn-floating">
+              Detail
+            </button>
+          </div>
+        </div>
+        
+
+  </div>
+
+  <div class="control-area">
+    <div class="card">
+      <div class="card-title">Kontrol Pompa Air</div>
+
+      <div class="control-content">
+        <div>
+          <div class="control-label">Pompa Air</div>
+          <div class="hint">Manual otomatis mati setelah 4 detik (dan UI ikut sync)</div>
+        </div>
+
+        <div class="control-item">
+          <span>Manual</span>
+          <label class="switch blue" id="manualWrap">
+            <input type="checkbox" id="manual" onchange="kontrolManual(this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="control-item">
+          <span>Otomatis</span>
+          <label class="switch green" id="autoWrap">
+            <input type="checkbox" id="auto" onchange="kontrolOtomatis(this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const BASE_URL = "https://pengawas-tanaman-default-rtdb.firebaseio.com";
+
+    const statusPompaEl = document.getElementById("statusPompa");
+    const pompaEl = document.getElementById("pompa");
+
+    const statusCahayaEl = document.getElementById("statusCahaya");
+    const statusSuhuEl = document.getElementById("statusSuhu");
+    const statusKelembapanUdaraEl = document.getElementById("statusKelembapanUdara");
+    const statusKelembapanTanahEl = document.getElementById("statusKelembapanTanah");
+
+    const manualEl = document.getElementById("manual");
+    const autoEl = document.getElementById("auto");
+    const manualWrap = document.getElementById("manualWrap");
+    const autoWrap = document.getElementById("autoWrap");
+
+    let manualTimer = null;
+
+    function setSwitchDisabled(which, disabled) {
+      if (which === "manual") {
+        manualEl.disabled = disabled;
+        manualWrap.classList.toggle("is-disabled", disabled);
+      } else {
+        autoEl.disabled = disabled;
+        autoWrap.classList.toggle("is-disabled", disabled);
+      }
+    }
+
+    // ===== STATUS CHECK =====
+    function cekStatusCahaya(jam, menit = 0, detik = 0) {
+      const totalJam = jam + (menit / 60) + (detik / 3600);
+      if (totalJam < 8) return "Kurang ☁️";
+      if (totalJam > 12) return "Berlebih ☀️";
+      return "Normal 👍";
+    }
+    function cekStatusSuhu(j) {
+      if (j < 24) return "Kurang ❄️";
+      if (j > 30) return "Berlebih 🔥";
+      return "Normal 👍";
+    }
+    function cekStatusKelembapanUdara(j) {
+      if (j < 60) return "Kurang 💀";
+      if (j > 80) return "Berlebih 😱";
+      return "Normal 👍";
+    }
+    function cekStatusKelembapanTanah(j) {
+      if (j < 60) return "Kurang 💧";
+      if (j > 70) return "Berlebih 😅";
+      return "Normal 👍";
+    }
+
+    // ====== AMBIL DATA SENSOR ======
+    function ambilData() {
+      fetch(`${BASE_URL}/data.json`)
+        .then(r => r.json())
+        .then(d => {
+          if (!d) return;
+
+          tanah.textContent = d.kelembapan_tanah + " %";
+          suhu.textContent = d.suhu + " °C";
+          udara.textContent = d.kelembapan_udara + " %";
+
+          const lama = d.lama_cahaya || {};
+          const jam = lama.jam || 0;
+          const menit = lama.menit || 0;
+          const detik = lama.detik || 0;
+
+          statusSuhuEl.textContent = cekStatusSuhu(d.suhu);
+          statusKelembapanTanahEl.textContent = cekStatusKelembapanTanah(d.kelembapan_tanah);
+          statusKelembapanUdaraEl.textContent = cekStatusKelembapanUdara(d.kelembapan_udara);
+          statusCahayaEl.textContent = cekStatusCahaya(jam, menit, detik);
+
+          let teksLamaCahaya = "";
+          if (jam > 0) teksLamaCahaya = jam + " jam " + menit + " menit";
+          else if (menit > 0) teksLamaCahaya = menit + " menit";
+          else teksLamaCahaya = detik + " detik";
+          lamaCahaya.innerText = teksLamaCahaya;
+
+          pompaEl.innerText = d.pompa || "-";
+          statusPompaEl.innerText = (d.pompa === "NYALA") ? "Menyiram 🚿" : "Mati ⛔";
+        })
+        .catch(() => { });
+    }
+
+    // ====== SYNC SWITCH DARI FIREBASE (INI YANG FIX NYANGKUT) ======
+    function syncAksi() {
+      fetch(`${BASE_URL}/aksi.json`)
+        .then(r => r.json())
+        .then(a => {
+          a = a || {};
+          const mode = a.mode || "manual";
+          const pompa = !!a.pompa;
+
+          // kalau user lagi manual ON (timer jalan), biarkan dulu jangan diacak-acak
+          // KECUALI kalau firebase bilang pompa sudah OFF, maka matikan UI juga.
+          if (manualTimer) {
+            if (!pompa) {
+              clearTimeout(manualTimer);
+              manualTimer = null;
+              manualEl.checked = false;
+              setSwitchDisabled("auto", false);
+            }
+            return;
+          }
+
+          if (mode === "otomatis") {
+            autoEl.checked = true;
+            manualEl.checked = false;
+          } else {
+            // mode manual
+            autoEl.checked = false;
+            manualEl.checked = pompa; // kunci utama: ikut status pompa di firebase
+          }
+        })
+        .catch(() => { });
+    }
+
+    // ====== KONTROL ======
+    function kontrolManual(on) {
+      autoEl.checked = false;
+
+      if (manualTimer) {
+        clearTimeout(manualTimer);
+        manualTimer = null;
+      }
+
+      fetch(`${BASE_URL}/aksi.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pompa: on, mode: "manual" })
+      });
+
+      if (on) {
+        setSwitchDisabled("auto", true);
+
+        manualTimer = setTimeout(() => {
+          manualEl.checked = false;
+
+          fetch(`${BASE_URL}/aksi.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pompa: false, mode: "manual" })
+          });
+
+          setSwitchDisabled("auto", false);
+          manualTimer = null;
+        }, 4000);
+      } else {
+        setSwitchDisabled("auto", false);
+      }
+    }
+
+    function kontrolOtomatis(on) {
+      if (manualTimer) {
+        clearTimeout(manualTimer);
+        manualTimer = null;
+      }
+
+      manualEl.checked = false;
+
+      fetch(`${BASE_URL}/aksi.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "otomatis", pompa: false })
+      });
+    }
+
+    // ====== GRAFIK ======
+    let chartGrafik;
+    function ambilGrafik7Hari() {
+      fetch(`${BASE_URL}/data_harian.json`)
+        .then(r => r.json())
+        .then(data => {
+          if (!data) return;
+
+          const tanggal = Object.keys(data).sort().slice(-7);
+
+          const labels = [];
+          const tanahArr = [];
+          const suhuArr = [];
+          const udaraArr = [];
+          const cahayaArr = [];
+
+          tanggal.forEach(tgl => {
+            labels.push(tgl.slice(5));
+            tanahArr.push(data[tgl].kelembapan_tanah ?? 0);
+            suhuArr.push(data[tgl].suhu ?? 0);
+            udaraArr.push(data[tgl].kelembapan_udara ?? 0);
+
+            const lc = data[tgl].lama_cahaya || {};
+            const jam = lc.jam || 0;
+            const menit = lc.menit || 0;
+            cahayaArr.push(jam + (menit / 60));
+          });
+
+          if (chartGrafik) chartGrafik.destroy();
+
+          chartGrafik = new Chart(document.getElementById("grafik"), {
+            type: "line",
+            data: {
+              labels: labels,
+              datasets: [
+                { label: "Kelembapan Tanah (%)", data: tanahArr, borderWidth: 3, tension: 0.4 },
+                { label: "Suhu (°C)", data: suhuArr, borderWidth: 3, tension: 0.4 },
+                { label: "Kelembapan Udara (%)", data: udaraArr, borderWidth: 3, tension: 0.4 },
+                { label: "Lama Cahaya (jam)", data: cahayaArr, borderWidth: 3, tension: 0.4 }
+              ]
+            },
+            options: {
+              responsive: true,
+              plugins: { legend: { position: "bottom" } },
+              scales: { y: { beginAtZero: true } }
+            }
+          });
+        })
+        .catch(() => { });
+    }
+
+    // ====== RUN ======
+    ambilGrafik7Hari();
+    setInterval(ambilGrafik7Hari, 10000);
+
+    ambilData();
+    setInterval(ambilData, 2000);
+
+    // penting: sync aksi supaya toggle gak nyangkut
+    syncAksi();
+    setInterval(syncAksi, 800); // cepat biar responsif
+
+
+    const modal = document.getElementById("modalStatistik");
+    const span = document.querySelector(".close");
+
+    let intervalModal;
+
+    function openModal() {
+      modal.style.display = "block";
+
+      if (!chartTanah) {
+        initChart(); // buat chart sekali
+      }
+
+      updateChart();
+      intervalModal = setInterval(updateChart, 5000);
+    }
+
+    function closeModal() {
+      modal.style.display = "none";
+      clearInterval(intervalModal);
+    }
+
+
+    span.onclick = closeModal;
+
+    window.onclick = function(event) {
+      if (event.target == modal) {
+        closeModal();
+      }
+    }
+
+
+// DATA DUMMY (nanti bisa dari sensor/API)
+// let chartTanah, chartSuhu, chartUdara;
+
+    // function ambilDataModal() {
+      let chartTanah, chartSuhu, chartUdara;
+      let labels = [];
+      let tanahData = [];
+      let suhuData = [];
+      let udaraData = [];
+
+      // INIT CHART SEKALI SAJA
+      function initChart() {
+
+      const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: false,
+            ticks: {
+              stepSize: 1,   // interval angka 1
+              precision: 0   // tanpa desimal
+            }
+          }
+        }
+      };
+
+      // Chart Kelembapan Tanah
+      chartTanah = new Chart(document.getElementById("chartTanah"), {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Kelembapan Tanah (%)",
+            data: tanahData,
+            borderColor: "green",
+            backgroundColor: "rgba(0,128,0,0.2)",
+            tension: 0.3
+          }]
+        },
+        options: commonOptions
+      });
+
+      // Chart Suhu
+      chartSuhu = new Chart(document.getElementById("chartSuhu"), {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Suhu (°C)",
+            data: suhuData,
+            borderColor: "red",
+            backgroundColor: "rgba(255,0,0,0.2)",
+            tension: 0.3
+          }]
+        },
+        options: commonOptions
+      });
+
+      // Chart Kelembapan Udara
+      chartUdara = new Chart(document.getElementById("chartUdara"), {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Kelembapan Udara (%)",
+            data: udaraData,
+            borderColor: "blue",
+            backgroundColor: "rgba(0,0,255,0.2)",
+            tension: 0.3
+          }]
+        },
+        options: commonOptions
+      });
+
+    }
+
+
+      // AMBIL DATA FIREBASE
+      function updateChart() {
+        fetch(`${BASE_URL}/data.json`)
+          .then(res => res.json())
+          .then(data => {
+            if (!data) return;
+
+            const waktu = new Date().toLocaleTimeString();
+
+            labels.push(waktu);
+            tanahData.push(data.kelembapan_tanah);
+            suhuData.push(data.suhu);
+            udaraData.push(data.kelembapan_udara);
+
+            if (labels.length > 10) {
+              labels.shift();
+              tanahData.shift();
+              suhuData.shift();
+              udaraData.shift();
+            }
+
+            chartTanah.update();
+            chartSuhu.update();
+            chartUdara.update();
+          });
+      }
+
+    // }
+// ambilDataModal();
+// setInterval(ambilDataModal, 5000);
+
+  </script>
+
+</body>
+</html>
