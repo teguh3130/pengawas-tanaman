@@ -46,8 +46,8 @@ jam_cahaya = 0
 
 # ================= OTOMATIS =================
 BATAS_TANAH = 60            # %
-WAKTU_KERING = 4 * 60 * 60  # 5 jam (detik)
-waktu_kering = 14395
+WAKTU_KERING = 1 * 60 * 60  # 5 jam (detik)
+waktu_kering = 0
 
 # ================= MANUAL TIMER =================
 manual_start = None
